@@ -1,0 +1,722 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Salesforce PDF Generator</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #1976d2 0%, #42a5f5 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .header::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><circle cx="50" cy="50" r="2" fill="rgba(255,255,255,0.1)"/></svg>') repeat;
+            animation: float 20s infinite linear;
+        }
+
+        @keyframes float {
+            0% { transform: translate(-50%, -50%) rotate(0deg); }
+            100% { transform: translate(-50%, -50%) rotate(360deg); }
+        }
+
+        .header h1 {
+            position: relative;
+            z-index: 1;
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            font-weight: 700;
+        }
+
+        .header p {
+            position: relative;
+            z-index: 1;
+            opacity: 0.9;
+            font-size: 1.1rem;
+        }
+
+        .main-content {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+            padding: 30px;
+        }
+
+        .form-section {
+            background: #f8f9fa;
+            padding: 25px;
+            border-radius: 15px;
+            border: 2px solid #e9ecef;
+        }
+
+        .preview-section {
+            background: #f1f3f5;
+            padding: 25px;
+            border-radius: 15px;
+            border: 2px solid #dee2e6;
+        }
+
+        .section-title {
+            font-size: 1.4rem;
+            font-weight: 600;
+            margin-bottom: 20px;
+            color: #495057;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 500;
+            color: #495057;
+        }
+
+        input, select, textarea {
+            width: 100%;
+            padding: 12px 15px;
+            border: 2px solid #e9ecef;
+            border-radius: 8px;
+            font-size: 14px;
+            transition: all 0.3s ease;
+            background: white;
+        }
+
+        input:focus, select:focus, textarea:focus {
+            outline: none;
+            border-color: #1976d2;
+            box-shadow: 0 0 0 3px rgba(25, 118, 210, 0.1);
+        }
+
+        textarea {
+            resize: vertical;
+            min-height: 100px;
+        }
+
+        .btn {
+            background: linear-gradient(135deg, #1976d2 0%, #42a5f5 100%);
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            box-shadow: 0 4px 15px rgba(25, 118, 210, 0.3);
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(25, 118, 210, 0.4);
+        }
+
+        .btn:active {
+            transform: translateY(0);
+        }
+
+        .preview-content {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            border: 1px solid #dee2e6;
+            min-height: 400px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+        }
+
+        .preview-header {
+            border-bottom: 2px solid #1976d2;
+            padding-bottom: 15px;
+            margin-bottom: 20px;
+        }
+
+        .company-logo {
+            width: 60px;
+            height: 60px;
+            background: #1976d2;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: bold;
+            font-size: 24px;
+            margin-bottom: 10px;
+        }
+
+        .opportunity-details {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            margin: 20px 0;
+        }
+
+        .detail-item {
+            background: #f8f9fa;
+            padding: 12px;
+            border-radius: 6px;
+            border-left: 4px solid #1976d2;
+        }
+
+        .detail-label {
+            font-weight: 600;
+            color: #495057;
+            font-size: 12px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .detail-value {
+            font-size: 16px;
+            margin-top: 4px;
+            color: #212529;
+        }
+
+        .status-badge {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+
+        .status-qualification { background: #fff3cd; color: #856404; }
+        .status-needs-analysis { background: #d1ecf1; color: #0c5460; }
+        .status-proposal { background: #d4edda; color: #155724; }
+        .status-negotiation { background: #f8d7da; color: #721c24; }
+        .status-closed-won { background: #d1e7dd; color: #0f5132; }
+        .status-closed-lost { background: #f8d7da; color: #842029; }
+
+        .actions {
+            display: flex;
+            gap: 15px;
+            margin-top: 30px;
+            justify-content: center;
+        }
+
+        .btn-secondary {
+            background: #6c757d;
+            box-shadow: 0 4px 15px rgba(108, 117, 125, 0.3);
+        }
+
+        .btn-secondary:hover {
+            box-shadow: 0 6px 20px rgba(108, 117, 125, 0.4);
+        }
+
+        .icon {
+            width: 20px;
+            height: 20px;
+            fill: currentColor;
+        }
+
+        @media (max-width: 768px) {
+            .main-content {
+                grid-template-columns: 1fr;
+            }
+            
+            .header h1 {
+                font-size: 2rem;
+            }
+            
+            .opportunity-details {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            color: #1976d2;
+            font-weight: 600;
+        }
+
+        .spinner {
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #1976d2;
+            border-radius: 50%;
+            width: 30px;
+            height: 30px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 10px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>📄 Salesforce PDF Generator</h1>
+            <p>Generate professional PDFs from your Salesforce data</p>
+        </div>
+
+        <div class="main-content">
+            <div class="form-section">
+                <h2 class="section-title">
+                    <svg class="icon" viewBox="0 0 24 24">
+                        <path d="M14,2H6A2,2 0 0,0 4,4V20A2,2 0 0,0 6,22H18A2,2 0 0,0 20,20V8L14,2M18,20H6V4H13V9H18V20Z"/>
+                    </svg>
+                    Opportunity Details
+                </h2>
+
+                <form id="opportunityForm">
+                    <div class="form-group">
+                        <label for="opportunityName">Opportunity Name *</label>
+                        <input type="text" id="opportunityName" required value="Enterprise Software Solution - Acme Corp">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="accountName">Account Name *</label>
+                        <input type="text" id="accountName" required value="Acme Corporation">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="contactName">Primary Contact</label>
+                        <input type="text" id="contactName" value="John Smith">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="amount">Amount ($)</label>
+                        <input type="number" id="amount" value="125000" step="0.01">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="stage">Stage</label>
+                        <select id="stage">
+                            <option value="Qualification">Qualification</option>
+                            <option value="Needs Analysis">Needs Analysis</option>
+                            <option value="Proposal" selected>Proposal/Price Quote</option>
+                            <option value="Negotiation">Negotiation/Review</option>
+                            <option value="Closed Won">Closed Won</option>
+                            <option value="Closed Lost">Closed Lost</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="closeDate">Expected Close Date</label>
+                        <input type="date" id="closeDate" value="2025-12-31">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="probability">Probability (%)</label>
+                        <input type="number" id="probability" min="0" max="100" value="75">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="description">Description</label>
+                        <textarea id="description" placeholder="Enter opportunity description...">Implementation of enterprise CRM solution with custom integrations, training, and ongoing support. Project includes data migration from legacy systems and workflow automation.</textarea>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="ownerName">Opportunity Owner</label>
+                        <input type="text" id="ownerName" value="Sarah Johnson">
+                    </div>
+                </form>
+            </div>
+
+            <div class="preview-section">
+                <h2 class="section-title">
+                    <svg class="icon" viewBox="0 0 24 24">
+                        <path d="M12,3A1,1 0 0,1 13,4V6A1,1 0 0,1 12,7A1,1 0 0,1 11,6V4A1,1 0 0,1 12,3M21,11A1,1 0 0,1 22,12A1,1 0 0,1 21,13H19A1,1 0 0,1 18,12A1,1 0 0,1 19,11H21M3,11A1,1 0 0,1 4,12A1,1 0 0,1 3,13H1A1,1 0 0,1 0,12A1,1 0 0,1 1,11H3M18.5,4.9A1,1 0 0,1 19.9,6.3L18.5,7.7A1,1 0 0,1 17.1,6.3L18.5,4.9M5.5,17.1A1,1 0 0,1 6.9,18.5L5.5,19.9A1,1 0 0,1 4.1,18.5L5.5,17.1M19.9,17.7A1,1 0 0,1 18.5,19.1L17.1,17.7A1,1 0 0,1 18.5,16.3L19.9,17.7M6.3,6.3A1,1 0 0,1 4.9,4.9L6.3,3.5A1,1 0 0,1 7.7,4.9L6.3,6.3M12,8A4,4 0 0,0 8,12A4,4 0 0,0 12,16A4,4 0 0,0 16,12A4,4 0 0,0 12,8Z"/>
+                    </svg>
+                    Live Preview
+                </h2>
+
+                <div class="preview-content" id="previewContent">
+                    <div class="preview-header">
+                        <div class="company-logo">SF</div>
+                        <h2 style="color: #1976d2; margin: 0;">Opportunity Report</h2>
+                        <p style="color: #6c757d; margin: 5px 0 0 0;">Generated on <span id="previewDate"></span></p>
+                    </div>
+
+                    <div class="opportunity-details">
+                        <div class="detail-item">
+                            <div class="detail-label">Opportunity Name</div>
+                            <div class="detail-value" id="previewOpportunityName">Enterprise Software Solution - Acme Corp</div>
+                        </div>
+                        <div class="detail-item">
+                            <div class="detail-label">Account</div>
+                            <div class="detail-value" id="previewAccountName">Acme Corporation</div>
+                        </div>
+                        <div class="detail-item">
+                            <div class="detail-label">Primary Contact</div>
+                            <div class="detail-value" id="previewContactName">John Smith</div>
+                        </div>
+                        <div class="detail-item">
+                            <div class="detail-label">Amount</div>
+                            <div class="detail-value" id="previewAmount">$125,000.00</div>
+                        </div>
+                        <div class="detail-item">
+                            <div class="detail-label">Stage</div>
+                            <div class="detail-value">
+                                <span class="status-badge status-proposal" id="previewStage">Proposal/Price Quote</span>
+                            </div>
+                        </div>
+                        <div class="detail-item">
+                            <div class="detail-label">Close Date</div>
+                            <div class="detail-value" id="previewCloseDate">December 31, 2025</div>
+                        </div>
+                        <div class="detail-item">
+                            <div class="detail-label">Probability</div>
+                            <div class="detail-value" id="previewProbability">75%</div>
+                        </div>
+                        <div class="detail-item">
+                            <div class="detail-label">Owner</div>
+                            <div class="detail-value" id="previewOwnerName">Sarah Johnson</div>
+                        </div>
+                    </div>
+
+                    <div style="margin-top: 20px;">
+                        <div class="detail-label">Description</div>
+                        <div style="margin-top: 8px; padding: 15px; background: white; border-radius: 6px; border: 1px solid #dee2e6;">
+                            <p id="previewDescription">Implementation of enterprise CRM solution with custom integrations, training, and ongoing support. Project includes data migration from legacy systems and workflow automation.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="loading" id="loading">
+                    <div class="spinner"></div>
+                    <p>Generating PDF...</p>
+                </div>
+
+                <div class="actions">
+                    <button class="btn" onclick="generatePDF()">
+                        <svg class="icon" style="display: inline; margin-right: 8px;" viewBox="0 0 24 24">
+                            <path d="M14,2H6A2,2 0 0,0 4,4V20A2,2 0 0,0 6,22H18A2,2 0 0,0 20,20V8L14,2M18,20H6V4H13V9H18V20Z"/>
+                        </svg>
+                        Generate PDF
+                    </button>
+                    <button class="btn btn-secondary" onclick="resetForm()">
+                        <svg class="icon" style="display: inline; margin-right: 8px;" viewBox="0 0 24 24">
+                            <path d="M12,6V9L16,5L12,1V4A8,8 0 0,0 4,12C4,13.57 4.46,15.03 5.24,16.26L6.7,14.8C6.25,13.97 6,13 6,12A6,6 0 0,1 12,6M18.76,7.74L17.3,9.2C17.74,10.04 18,11 18,12A6,6 0 0,1 12,18V15L8,19L12,23V20A8,8 0 0,0 20,12C20,10.43 19.54,8.97 18.76,7.74Z"/>
+                        </svg>
+                        Reset
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Update preview date
+        document.getElementById('previewDate').textContent = new Date().toLocaleDateString();
+
+        // Form elements
+        const form = document.getElementById('opportunityForm');
+        const inputs = form.querySelectorAll('input, select, textarea');
+
+        // Preview elements
+        const previewElements = {
+            opportunityName: document.getElementById('previewOpportunityName'),
+            accountName: document.getElementById('previewAccountName'),
+            contactName: document.getElementById('previewContactName'),
+            amount: document.getElementById('previewAmount'),
+            stage: document.getElementById('previewStage'),
+            closeDate: document.getElementById('previewCloseDate'),
+            probability: document.getElementById('previewProbability'),
+            ownerName: document.getElementById('previewOwnerName'),
+            description: document.getElementById('previewDescription')
+        };
+
+        // Stage to CSS class mapping
+        const stageClasses = {
+            'Qualification': 'status-qualification',
+            'Needs Analysis': 'status-needs-analysis',
+            'Proposal': 'status-proposal',
+            'Negotiation': 'status-negotiation',
+            'Closed Won': 'status-closed-won',
+            'Closed Lost': 'status-closed-lost'
+        };
+
+        // Update preview in real-time
+        function updatePreview() {
+            const formData = new FormData(form);
+            
+            previewElements.opportunityName.textContent = document.getElementById('opportunityName').value || 'Untitled Opportunity';
+            previewElements.accountName.textContent = document.getElementById('accountName').value || 'No Account';
+            previewElements.contactName.textContent = document.getElementById('contactName').value || 'No Contact';
+            
+            const amount = parseFloat(document.getElementById('amount').value) || 0;
+            previewElements.amount.textContent = `$${amount.toLocaleString('en-US', {minimumFractionDigits: 2})}`;
+            
+            const stage = document.getElementById('stage').value;
+            previewElements.stage.textContent = stage;
+            previewElements.stage.className = `status-badge ${stageClasses[stage] || 'status-qualification'}`;
+            
+            const closeDate = document.getElementById('closeDate').value;
+            if (closeDate) {
+                previewElements.closeDate.textContent = new Date(closeDate).toLocaleDateString('en-US', {
+                    year: 'numeric',
+                    month: 'long',
+                    day: 'numeric'
+                });
+            }
+            
+            previewElements.probability.textContent = `${document.getElementById('probability').value || 0}%`;
+            previewElements.ownerName.textContent = document.getElementById('ownerName').value || 'Unassigned';
+            previewElements.description.textContent = document.getElementById('description').value || 'No description provided.';
+        }
+
+        // Add event listeners for real-time updates
+        inputs.forEach(input => {
+            input.addEventListener('input', updatePreview);
+            input.addEventListener('change', updatePreview);
+        });
+
+        // Generate PDF function
+        function generatePDF() {
+            const loadingEl = document.getElementById('loading');
+            const previewEl = document.getElementById('previewContent');
+            
+            // Show loading state
+            loadingEl.style.display = 'block';
+            previewEl.style.display = 'none';
+            
+            setTimeout(() => {
+                try {
+                    const { jsPDF } = window.jspdf;
+                    const doc = new jsPDF();
+
+                    // Get form data
+                    const opportunityName = document.getElementById('opportunityName').value || 'Untitled Opportunity';
+                    const accountName = document.getElementById('accountName').value || 'No Account';
+                    const contactName = document.getElementById('contactName').value || 'No Contact';
+                    const amount = parseFloat(document.getElementById('amount').value) || 0;
+                    const stage = document.getElementById('stage').value;
+                    const closeDate = document.getElementById('closeDate').value;
+                    const probability = document.getElementById('probability').value || 0;
+                    const ownerName = document.getElementById('ownerName').value || 'Unassigned';
+                    const description = document.getElementById('description').value || 'No description provided.';
+
+                    // PDF styling
+                    const primaryColor = [25, 118, 210];
+                    const textColor = [33, 37, 41];
+                    const lightGray = [248, 249, 250];
+
+                    // Header
+                    doc.setFillColor(...primaryColor);
+                    doc.rect(0, 0, 210, 35, 'F');
+                    
+                    doc.setTextColor(255, 255, 255);
+                    doc.setFontSize(24);
+                    doc.setFont(undefined, 'bold');
+                    doc.text('Salesforce Opportunity Report', 20, 22);
+
+                    doc.setFontSize(12);
+                    doc.setFont(undefined, 'normal');
+                    doc.text(`Generated on ${new Date().toLocaleDateString()}`, 20, 30);
+
+                    // Reset text color for body
+                    doc.setTextColor(...textColor);
+
+                    // Opportunity Name (Title)
+                    doc.setFontSize(18);
+                    doc.setFont(undefined, 'bold');
+                    doc.text(opportunityName, 20, 50);
+
+                    // Details section
+                    let yPos = 70;
+                    doc.setFontSize(14);
+                    doc.setFont(undefined, 'bold');
+                    doc.text('Opportunity Details', 20, yPos);
+                    
+                    yPos += 10;
+                    doc.setDrawColor(...primaryColor);
+                    doc.line(20, yPos, 190, yPos);
+                    
+                    yPos += 15;
+                    doc.setFontSize(11);
+                    doc.setFont(undefined, 'normal');
+
+                    const details = [
+                        ['Account Name:', accountName],
+                        ['Primary Contact:', contactName],
+                        ['Amount:', `$${amount.toLocaleString('en-US', {minimumFractionDigits: 2})}`],
+                        ['Stage:', stage],
+                        ['Close Date:', closeDate ? new Date(closeDate).toLocaleDateString('en-US', {
+                            year: 'numeric',
+                            month: 'long',
+                            day: 'numeric'
+                        }) : 'Not specified'],
+                        ['Probability:', `${probability}%`],
+                        ['Owner:', ownerName]
+                    ];
+
+                    details.forEach(([label, value]) => {
+                        doc.setFont(undefined, 'bold');
+                        doc.text(label, 20, yPos);
+                        doc.setFont(undefined, 'normal');
+                        doc.text(value, 70, yPos);
+                        yPos += 12;
+                    });
+
+                    // Description section
+                    yPos += 10;
+                    doc.setFontSize(14);
+                    doc.setFont(undefined, 'bold');
+                    doc.text('Description', 20, yPos);
+                    
+                    yPos += 10;
+                    doc.line(20, yPos, 190, yPos);
+                    
+                    yPos += 15;
+                    doc.setFontSize(11);
+                    doc.setFont(undefined, 'normal');
+                    
+                    // Word wrap for description
+                    const splitDescription = doc.splitTextToSize(description, 170);
+                    doc.text(splitDescription, 20, yPos);
+
+                    // Footer
+                    doc.setFontSize(8);
+                    doc.setTextColor(128, 128, 128);
+                    doc.text('Generated by Salesforce PDF Generator', 20, 280);
+                    doc.text(`Document ID: SF-${Date.now()}`, 20, 285);
+
+                    // Save the PDF
+                    doc.save(`${opportunityName.replace(/[^a-z0-9]/gi, '_').toLowerCase()}_opportunity_report.pdf`);
+
+                } catch (error) {
+                    alert('Error generating PDF: ' + error.message);
+                } finally {
+                    // Hide loading state
+                    loadingEl.style.display = 'none';
+                    previewEl.style.display = 'block';
+                }
+            }, 1000); // Simulate processing time
+        }
+
+        // Reset form function
+        function resetForm() {
+            if (confirm('Are you sure you want to reset all fields?')) {
+                form.reset();
+                // Reset to default values
+                document.getElementById('opportunityName').value = 'Enterprise Software Solution - Acme Corp';
+                document.getElementById('accountName').value = 'Acme Corporation';
+                document.getElementById('contactName').value = 'John Smith';
+                document.getElementById('amount').value = '125000';
+                document.getElementById('stage').value = 'Proposal';
+                document.getElementById('closeDate').value = '2025-12-31';
+                document.getElementById('probability').value = '75';
+                document.getElementById('description').value = 'Implementation of enterprise CRM solution with custom integrations, training, and ongoing support. Project includes data migration from legacy systems and workflow automation.';
+                document.getElementById('ownerName').value = 'Sarah Johnson';
+                updatePreview();
+            }
+        }
+
+        // Simulate Salesforce data integration
+        function loadSampleData() {
+            // This would typically connect to Salesforce APIs
+            const sampleOpportunities = [
+                {
+                    name: 'Cloud Migration Project - TechStart Inc',
+                    account: 'TechStart Inc',
+                    contact: 'Mike Davis',
+                    amount: 85000,
+                    stage: 'Needs Analysis',
+                    closeDate: '2025-10-15',
+                    probability: 60,
+                    owner: 'Alex Chen',
+                    description: 'Complete cloud infrastructure migration including data backup, security implementation, and staff training.'
+                },
+                {
+                    name: 'Digital Transformation - Global Manufacturing',
+                    account: 'Global Manufacturing Corp',
+                    contact: 'Lisa Wang',
+                    amount: 350000,
+                    stage: 'Negotiation',
+                    closeDate: '2025-11-30',
+                    probability: 85,
+                    owner: 'David Rodriguez',
+                    description: 'End-to-end digital transformation including IoT integration, analytics platform, and mobile workforce solution.'
+                }
+            ];
+
+            return sampleOpportunities;
+        }
+
+        // Initialize preview
+        updatePreview();
+
+        // Add some interactive enhancements
+        document.addEventListener('DOMContentLoaded', function() {
+            // Add hover effects to form inputs
+            inputs.forEach(input => {
+                input.addEventListener('focus', function() {
+                    this.style.transform = 'scale(1.02)';
+                });
+                
+                input.addEventListener('blur', function() {
+                    this.style.transform = 'scale(1)';
+                });
+            });
+
+            // Add keyboard shortcut for PDF generation
+            document.addEventListener('keydown', function(e) {
+                if (e.ctrlKey && e.key === 'p') {
+                    e.preventDefault();
+                    generatePDF();
+                }
+            });
+        });
+
+        // Auto-save functionality (simulated)
+        let autoSaveTimer;
+        function autoSave() {
+            clearTimeout(autoSaveTimer);
+            autoSaveTimer = setTimeout(() => {
+                // In a real Salesforce app, this would save to Salesforce
+                console.log('Auto-saved opportunity data');
+            }, 2000);
+        }
+
+        inputs.forEach(input => {
+            input.addEventListener('input', autoSave);
+        });
+    </script>
+</body>
+</html>
